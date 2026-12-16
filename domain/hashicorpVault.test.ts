@@ -5,13 +5,13 @@ import { resolveHashicorpVaultConfig } from "./hashicorpVault.ts";
 
 const globals = { address: " https://vault.global ", oidcPath: "oidc" };
 
-test("host address and oidc path take precedence over globals", () => {
+test("host address takes precedence over globals", () => {
   const resolved = resolveHashicorpVaultConfig(
-    { enabled: true, address: "https://vault.host", oidcPath: "Other" },
+    { enabled: true, address: "https://vault.host" },
     globals,
   );
   assert.equal(resolved.address, "https://vault.host");
-  assert.equal(resolved.oidcPath, "Other");
+  assert.equal(resolved.oidcPath, "oidc");
 });
 
 test("empty host fields fall back to trimmed globals", () => {

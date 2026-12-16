@@ -9,7 +9,7 @@
 const { execFile } = require("node:child_process");
 const { utils: sshUtils } = require("ssh2");
 
-const DEFAULT_SECRET_PREFIX = "kv";
+const DEFAULT_SECRET_ENGINE = "kv";
 const DEFAULT_OIDC_PATH = "oidc";
 const CLI_TIMEOUT_MS = 30 * 1000;
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
@@ -33,9 +33,11 @@ function normalizeConfig(config = {}) {
   return {
     address: typeof config.address === "string" ? config.address.trim() : "",
     oidcPath: (typeof config.oidcPath === "string" && config.oidcPath.trim()) || DEFAULT_OIDC_PATH,
-    secretPrefix: (typeof config.secretPrefix === "string" && config.secretPrefix.trim().replace(/^\/+|\/+$/g, ""))
-      || DEFAULT_SECRET_PREFIX,
   };
+}
+
+function hasConfiguredSecretPath(config) {
+  return typeof config?.secretPath === "string" && config.secretPath.trim().length > 0;
 }
 
 /**
@@ -44,9 +46,7 @@ function normalizeConfig(config = {}) {
  */
 function resolveSecretPath(config, hostname, username) {
   const explicit = typeof config?.secretPath === "string" ? config.secretPath.trim().replace(/^\/+|\/+$/g, "") : "";
-  if (explicit) return explicit;
-  const { secretPrefix } = normalizeConfig(config);
-  return `${secretPrefix}/${hostname}/${username}`;
+  if (explicit) return explicit;  return `${DEFAULT_SECRET_ENGINE}/${hostname}/${username}`;;
 }
 
 /**
@@ -154,6 +154,7 @@ async function refreshPrivateKey(vaultConfig, hostname, username, hooks) {
 }
 
 module.exports = {
+  hasConfiguredSecretPath,
   resolveSecretPath,
   normalizePrivateKey,
   fetchPrivateKey,

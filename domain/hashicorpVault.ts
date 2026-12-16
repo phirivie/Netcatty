@@ -12,7 +12,6 @@ export interface HashicorpVaultHostConfig {
   enabled?: boolean;
   address?: string;
   oidcPath?: string;
-  secretPrefix?: string;
   secretPath: string;
 }
 
@@ -26,5 +25,5 @@ export const resolveHashicorpVaultConfig = (
 ): HashicorpVaultHostConfig => ({
   ...hostConfig,
   address: hostConfig.address?.trim() || globals.address.trim() || undefined,
-  oidcPath: hostConfig.oidcPath?.trim() || globals.oidcPath.trim() || undefined,
+  oidcPath: globals.oidcPath.trim() || DEFAULT_HASHICORP_VAULT_OIDC_PATH,
 });

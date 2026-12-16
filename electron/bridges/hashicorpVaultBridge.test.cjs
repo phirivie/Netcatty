@@ -1,17 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { generateKeyPairSync } = require("node:crypto");
-const { resolveSecretPath, normalizePrivateKey } = require("./hashicorpVaultBridge.cjs");
+const { hasConfiguredSecretPath, resolveSecretPath, normalizePrivateKey } = require("./hashicorpVaultBridge.cjs");
+
+test("hasConfiguredSecretPath requires a non-empty explicit path", () => {
+  assert.equal(hasConfiguredSecretPath({}), false);
+  assert.equal(hasConfiguredSecretPath({ secretPath: "  " }), false);
+  assert.equal(hasConfiguredSecretPath({ secretPath: "/team/app/root/" }), true);
+});
 
 test("resolveSecretPath defaults to <prefix>/<host>/<user>", () => {
   assert.equal(resolveSecretPath({}, "web01", "alice"), "kv/web01/alice");
-});
-
-test("resolveSecretPath honours a custom prefix and trims slashes", () => {
-  assert.equal(
-    resolveSecretPath({ secretPrefix: "/team/keys/" }, "web01", "alice"),
-    "team/keys/web01/alice",
-  );
 });
 
 test("resolveSecretPath prefers an explicit secretPath", () => {
