@@ -97,7 +97,7 @@ declare global {
     enabled: boolean;
     address?: string;
     oidcPath?: string;
-    secretPrefix?: string;
+    secretPath?: string;
   }
 
   interface NetcattySSHOptions {

@@ -286,7 +286,6 @@ export interface Host {
   // which exposes the local agent to the remote host after login.
   useSshAgent?: boolean;
   // Load the SSH private key for this host from HashiCorp Vault (KV v2).
-  // `secretPath` overrides the default `<secretPrefix>/<hostname>/<username>`.
   hashicorpVault?: HashicorpVaultConfig;
   identityAgent?: string;
   identitiesOnly?: boolean;

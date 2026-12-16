@@ -1059,7 +1059,7 @@ function isStartAuthError(err) {
 // Jump hops with HashiCorp Vault enabled get their key fetched in memory
 // before auth, the same way the target host does in startSSHSessionWithRetries.
 async function resolveJumpHashicorpVaultKey(jump, hooks) {
-  if (!jump?.hashicorpVault?.enabled) return jump;
+  if (!jump?.hashicorpVault?.enabled || !hashicorpVault.hasConfiguredSecretPath(jump.hashicorpVault)) return jump;
   const privateKey = await hashicorpVault.fetchPrivateKey(jump.hashicorpVault, jump.hostname, jump.username, hooks);
   return { ...jump, privateKey, passphrase: undefined };
 }
@@ -1165,6 +1165,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
   // If not already in memory (i.e., _hashicorpVaultResolved is not true), fetch it from Vault
   if (
     options.hashicorpVault?.enabled &&
+    hashicorpVault.hasConfiguredSecretPath(options.hashicorpVault) &&
     !options._hashicorpVaultResolved
   ) {
     const privateKey = await hashicorpVault.fetchPrivateKey(
@@ -1217,6 +1218,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
     if (
       isAuthError
       && options.hashicorpVault?.enabled
+      && hashicorpVault.hasConfiguredSecretPath(options.hashicorpVault)
       && !options._hashicorpVaultRefreshed
       && !err?.isJumpHostAuthError
     ) {
@@ -1248,6 +1250,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
     if (
       isAuthError
       && failedJump?.hashicorpVault?.enabled
+      && hashicorpVault.hasConfiguredSecretPath(failedJump.hashicorpVault)
       && !refreshedJumpIndexes.includes(failedJumpIndex)
     ) {
       try {
