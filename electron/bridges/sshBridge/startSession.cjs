@@ -1734,7 +1734,8 @@ function createStartSessionApi(ctx) {
             },
           })
           : null;
-        const inlineKey = options.authMethod !== "password"
+        // A Vault-supplied key is used even when the host is set to password auth.
+        const inlineKey = (options.authMethod !== "password" || options.hashicorpVault?.enabled)
           && options.privateKey
           && !systemAuthAgent
           && !looksLikeSkOpenSshMaterial(options.privateKey)
@@ -1811,8 +1812,9 @@ function createStartSessionApi(ctx) {
         const defaultKeyInfo = allDefaultKeys[0] ?? null;
         // Explicit password without a user-configured key/certificate/agent is
         // password-only — same predicate buildAuthHandler uses for isPasswordOnly.
+        // A Vault-supplied key keeps password-mode hosts out of password-only.
         const isPasswordOnlyAuth =
-          options.authMethod === "password" || (
+          (options.authMethod === "password" && !(options.hashicorpVault?.enabled && connectOpts.privateKey)) || (
             !isAutomaticAuth &&
             isPasswordProvided(connectOpts.password) &&
             !connectOpts.privateKey &&

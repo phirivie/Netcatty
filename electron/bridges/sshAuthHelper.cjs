@@ -1579,8 +1579,10 @@ function buildAuthHandler(options) {
     ? []
     : unlockedEncryptedKeys;
 
-  // Determine if this is a password-only or key-only connection
-  const isPasswordOnly = isExplicitPasswordMode
+  // Determine if this is a password-only or key-only connection. A Vault-supplied
+  // key is explicit key material, so it keeps the connection out of password-only mode.
+  const hasVaultKey = Boolean(options.hashicorpVault?.enabled && privateKey);
+  const isPasswordOnly = (isExplicitPasswordMode && !hasVaultKey)
     || (!isAutomatic && hasExplicitPassword && !hasExplicitKey && !hasExplicitAgent);
   const isKeyOnly = !isPasswordOnly && hasExplicitKey && !hasExplicitAgent;
   const allowAgentFallback = options.allowAgentFallback !== false

@@ -7,6 +7,9 @@
  * memory only; nothing is written to disk or persisted by Netcatty.
  */
 const { execFile } = require("node:child_process");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
 const { utils: sshUtils } = require("ssh2");
 
 const DEFAULT_SECRET_PREFIX = "kv";
@@ -15,13 +18,22 @@ const CLI_TIMEOUT_MS = 30 * 1000;
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const TOKEN_ERROR_PATTERN = /permission denied|missing client token|invalid token|token not found|bad token|token is expired|403/i;
 
-function runVault(args, address, timeout = CLI_TIMEOUT_MS) {
+const VAULT_CANCELLED_MESSAGE = "Vault request cancelled";
+
+function throwIfCancelled(signal) {
+  if (signal?.aborted) throw new Error(VAULT_CANCELLED_MESSAGE);
+}
+
+function runVault(args, address, timeout = CLI_TIMEOUT_MS, signal) {
   return new Promise((resolve) => {
     const env = { ...process.env };
     if (address) env.VAULT_ADDR = address;
-    execFile("vault", args, { env, timeout, windowsHide: true, maxBuffer: 1024 * 1024 }, (error, stdout, stderr) => {
+    const options = { env, timeout, windowsHide: true, maxBuffer: 1024 * 1024 };
+    if (signal) options.signal = signal;
+    execFile("vault", args, options, (error, stdout, stderr) => {
       resolve({
         ok: !error,
+        cancelled: Boolean(signal?.aborted),
         stdout: String(stdout || ""),
         stderr: String(stderr || error?.message || ""),
       });
@@ -50,17 +62,30 @@ function resolveSecretPath(config, hostname, username) {
 }
 
 /**
+ * The Vault CLI sends the token from ~/.vault-token even on the unauthenticated
+ * OIDC login request, and an expired token there makes that request fail with
+ * 403. Callers only reach login after the token was found invalid, so drop it.
+ */
+async function clearStoredToken() {
+  await fs.rm(path.join(os.homedir(), ".vault-token"), { force: true }).catch(() => {});
+}
+
+/**
  * `hooks.onLoginStart` / `hooks.onLoginEnd` fire around the OIDC login, which
  * usually opens a browser and waits for the user, so callers can show it.
  */
 async function loginWithOidc(cfg, hooks = {}) {
+  throwIfCancelled(hooks.signal);
+  await clearStoredToken();
   hooks.onLoginStart?.();
   try {
     const result = await runVault(
       ["login", "-no-print", "-method=oidc", `-path=${cfg.oidcPath}`],
       cfg.address,
       LOGIN_TIMEOUT_MS,
+      hooks.signal,
     );
+    if (result.cancelled) throw new Error(VAULT_CANCELLED_MESSAGE);
     if (!result.ok) {
       throw new Error(`Vault OIDC login failed: ${result.stderr.trim() || "unknown error"}`);
     }
@@ -69,17 +94,18 @@ async function loginWithOidc(cfg, hooks = {}) {
   }
 }
 
-async function isTokenValid(cfg) {
-  return (await runVault(["token", "lookup"], cfg.address)).ok;
+async function isTokenValid(cfg, signal) {
+  return (await runVault(["token", "lookup"], cfg.address, CLI_TIMEOUT_MS, signal)).ok;
 }
 
 /** Returns true if the current token was renewed. */
-async function renewToken(cfg) {
-  return (await runVault(["token", "renew"], cfg.address)).ok;
+async function renewToken(cfg, signal) {
+  return (await runVault(["token", "renew"], cfg.address, CLI_TIMEOUT_MS, signal)).ok;
 }
 
 async function ensureLoggedIn(cfg, hooks) {
-  if (!(await isTokenValid(cfg))) {
+  throwIfCancelled(hooks.signal);
+  if (!(await isTokenValid(cfg, hooks.signal))) {
     await loginWithOidc(cfg, hooks);
   }
 }
@@ -103,8 +129,9 @@ function normalizePrivateKey(raw, secretPath) {
   return key;
 }
 
-async function readPrivateKeyOnce(cfg, secretPath) {
-  const result = await runVault(["kv", "get", "-field=private_key", secretPath], cfg.address);
+async function readPrivateKeyOnce(cfg, secretPath, signal) {
+  const result = await runVault(["kv", "get", "-field=private_key", secretPath], cfg.address, CLI_TIMEOUT_MS, signal);
+  if (result.cancelled) throw new Error(VAULT_CANCELLED_MESSAGE);
   if (!result.ok) {
     return { ok: false, tokenInvalid: TOKEN_ERROR_PATTERN.test(result.stderr), error: result.stderr.trim() };
   }
@@ -120,10 +147,12 @@ async function fetchPrivateKey(vaultConfig, hostname, username, hooks) {
   const secretPath = resolveSecretPath(vaultConfig, hostname, username);
 
   await ensureLoggedIn(cfg, hooks);
-  let read = await readPrivateKeyOnce(cfg, secretPath);
-  if (!read.ok && read.tokenInvalid) {
+  let read = await readPrivateKeyOnce(cfg, secretPath, hooks.signal);
+  // A 403 on the secret can also mean the token lacks access to this path.
+  // Only log in again when the token itself is no longer valid.
+  if (!read.ok && read.tokenInvalid && !(await isTokenValid(cfg, hooks.signal))) {
     await loginWithOidc(cfg, hooks);
-    read = await readPrivateKeyOnce(cfg, secretPath);
+    read = await readPrivateKeyOnce(cfg, secretPath, hooks.signal);
   }
   if (!read.ok) {
     throw new Error(`Failed to read SSH key from Vault "${secretPath}": ${read.error || "unknown error"}`);
@@ -139,13 +168,14 @@ async function refreshPrivateKey(vaultConfig, hostname, username, hooks) {
   const cfg = normalizeConfig(vaultConfig);
   const secretPath = resolveSecretPath(vaultConfig, hostname, username);
 
-  if (!(await renewToken(cfg))) {
+  throwIfCancelled(hooks.signal);
+  if (!(await renewToken(cfg, hooks.signal))) {
     await ensureLoggedIn(cfg, hooks);
   }
-  let read = await readPrivateKeyOnce(cfg, secretPath);
-  if (!read.ok) {
+  let read = await readPrivateKeyOnce(cfg, secretPath, hooks.signal);
+  if (!read.ok && !(await isTokenValid(cfg, hooks.signal))) {
     await loginWithOidc(cfg, hooks);
-    read = await readPrivateKeyOnce(cfg, secretPath);
+    read = await readPrivateKeyOnce(cfg, secretPath, hooks.signal);
   }
   if (!read.ok) {
     throw new Error(`Failed to refresh SSH key from Vault "${secretPath}": ${read.error || "unknown error"}`);

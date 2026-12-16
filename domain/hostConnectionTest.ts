@@ -10,6 +10,7 @@ import {
 import { isEncryptedCredentialPlaceholder, sanitizeCredentialValue } from "./credentials";
 import { connectionTotpFields } from "./totpConfig";
 import { resolveEffectiveTerminalHost, resolveTerminalChainHosts } from "./terminalHostResolution";
+import { resolveHostHashicorpVault, type HashicorpVaultGlobalSettings } from "./hashicorpVault";
 import {
   isRemoteDesktopProtocol,
   resolveRemoteDesktopConnectionSpec,
@@ -190,6 +191,8 @@ export type BuildHostConnectionTestOptionsInput = {
   groupConfigs?: GroupConfig[];
   proxyProfiles?: ProxyProfile[];
   terminalSettings?: HostConnectionTestSettings;
+  /** Global Vault defaults, read by the caller at the edge (see resolveHostHashicorpVault). */
+  hashicorpVaultGlobals?: HashicorpVaultGlobalSettings;
   sessionId: string;
   /** Boot generation for correlating host-key prompts with this attempt. */
   bootEpoch: number;
@@ -225,6 +228,7 @@ const buildTestJumpHost = (
   keys: SSHKey[],
   identities: Identity[],
   settings: HostConnectionTestSettings,
+  hashicorpVaultGlobals: HashicorpVaultGlobalSettings | undefined,
 ): NetcattyJumpHost => {
   const jumpAuth = resolveHostAuth({ host: chainHost, keys, identities });
   const jumpKey = jumpAuth.key;
@@ -273,6 +277,7 @@ const buildTestJumpHost = (
     legacyAlgorithms: chainHost.legacyAlgorithms,
     skipEcdsaHostKey: chainHost.skipEcdsaHostKey,
     algorithmOverrides: chainHost.algorithms,
+    hashicorpVault: resolveHostHashicorpVault(chainHost.hashicorpVault, hashicorpVaultGlobals),
   };
 };
 
@@ -302,6 +307,7 @@ export const buildHostConnectionTestPlan = (
     authOverride = null,
     protocolOverride,
     knownRemoteDesktopFingerprints,
+    hashicorpVaultGlobals,
   } = input;
   const settings: HostConnectionTestSettings = {
     verifyHostKeys: true,
@@ -350,7 +356,7 @@ export const buildHostConnectionTestPlan = (
     ? resolveProxyConfigAuth(effectiveHost.proxyConfig, identities)
     : undefined;
   const jumpHosts = chainHosts.length > 0
-    ? chainHosts.map((chainHost) => buildTestJumpHost(chainHost, keys, identities, settings))
+    ? chainHosts.map((chainHost) => buildTestJumpHost(chainHost, keys, identities, settings, hashicorpVaultGlobals))
     : undefined;
 
   const targetProtocol = protocolOverride
@@ -404,6 +410,7 @@ export const buildHostConnectionTestPlan = (
         legacyAlgorithms: effectiveHost.legacyAlgorithms,
         skipEcdsaHostKey: effectiveHost.skipEcdsaHostKey,
         algorithmOverrides: effectiveHost.algorithms,
+        hashicorpVault: resolveHostHashicorpVault(effectiveHost.hashicorpVault, hashicorpVaultGlobals),
         verifyHostKeys: settings.verifyHostKeys,
         proxy: proxyConfig,
         jumpHosts,
@@ -511,6 +518,7 @@ export const buildHostConnectionTestPlan = (
     skipEcdsaHostKey: effectiveHost.skipEcdsaHostKey,
     algorithmOverrides: effectiveHost.algorithms,
     charset: effectiveHost.charset,
+    hashicorpVault: resolveHostHashicorpVault(effectiveHost.hashicorpVault, hashicorpVaultGlobals),
     proxy: proxyConfig,
     jumpHosts,
     keepaliveInterval: keepalive.interval,

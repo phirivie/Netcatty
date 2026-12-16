@@ -11,6 +11,7 @@ import type {
 } from "./models";
 import { isEncryptedCredentialPlaceholder, sanitizeCredentialValue } from "./credentials";
 import { resolveHostKeepalive } from "./host";
+import { resolveHostHashicorpVault, type HashicorpVaultGlobalSettings } from "./hashicorpVault";
 import {
   findIncompleteProxyIdentityId,
   findMissingProxyIdentityId,
@@ -64,6 +65,7 @@ export interface SshJumpHostCredentials {
   legacyAlgorithms?: boolean;
   skipEcdsaHostKey?: boolean;
   algorithmOverrides?: HostAlgorithmOverrides;
+  hashicorpVault?: HashicorpVaultConfig;
 }
 
 export interface SshConnectionCredentials {
@@ -99,6 +101,7 @@ export interface SshConnectionCredentials {
   legacyAlgorithms?: boolean;
   skipEcdsaHostKey?: boolean;
   algorithmOverrides?: HostAlgorithmOverrides;
+  hashicorpVault?: HashicorpVaultConfig;
 }
 
 export interface BuildSshConnectionCredentialsParams {
@@ -108,6 +111,11 @@ export interface BuildSshConnectionCredentialsParams {
   identities: Identity[];
   knownHosts?: KnownHost[];
   terminalSettings?: Pick<TerminalSettings, "verifyHostKeys" | "keepaliveInterval" | "keepaliveCountMax">;
+  /**
+   * Global Vault defaults (read by the caller at the edge). When omitted, only
+   * per-host Vault values are forwarded.
+   */
+  hashicorpVaultGlobals?: HashicorpVaultGlobalSettings;
   /**
    * Optional connect-time jump-host snapshots. When non-empty, the chain
    * resolves from these pinned Host objects instead of the live `hosts` array.
@@ -130,6 +138,7 @@ export const buildSshConnectionCredentials = ({
   identities,
   knownHosts,
   terminalSettings,
+  hashicorpVaultGlobals,
   jumpHostsOverride,
   formatMissingJumpHostsError = defaultMissingJumpHostsError,
 }: BuildSshConnectionCredentialsParams): SshConnectionCredentials => {
@@ -255,6 +264,7 @@ export const buildSshConnectionCredentials = ({
         legacyAlgorithms: jumpHost.legacyAlgorithms,
         skipEcdsaHostKey: jumpHost.skipEcdsaHostKey,
         algorithmOverrides: jumpHost.algorithms,
+        hashicorpVault: resolveHostHashicorpVault(jumpHost.hashicorpVault, hashicorpVaultGlobals),
       };
     });
   }
@@ -321,5 +331,6 @@ export const buildSshConnectionCredentials = ({
     legacyAlgorithms: host.legacyAlgorithms,
     skipEcdsaHostKey: host.skipEcdsaHostKey,
     algorithmOverrides: host.algorithms,
+    hashicorpVault: resolveHostHashicorpVault(host.hashicorpVault, hashicorpVaultGlobals),
   };
 };

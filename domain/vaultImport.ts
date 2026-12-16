@@ -710,7 +710,7 @@ const importFromCsv = (
   const vaultSecretPathIdx = findExactHeaderIndex(header, ["vaultsecretpath"]);
   const readVaultConfig = (row: string[]): HashicorpVaultCsvConfig | undefined => {
     const cell = (idx: number) => (idx >= 0 ? (row[idx] ?? "").trim() : "");
-    const config: HashicorpVaultCsvConfig = {};
+    const config: Partial<HashicorpVaultCsvConfig> = {};
     const enabled = parseCsvBoolean(cell(vaultEnabledIdx));
     if (enabled !== undefined) config.enabled = enabled;
     const address = cell(vaultAddressIdx);
@@ -721,7 +721,7 @@ const importFromCsv = (
     if (secretPrefix) config.secretPrefix = secretPrefix;
     const secretPath = cell(vaultSecretPathIdx);
     if (secretPath) config.secretPath = secretPath;
-    return Object.keys(config).length > 0 ? config : undefined;
+    return Object.keys(config).length > 0 ? config as HashicorpVaultCsvConfig : undefined;
   };
   const passphraseIdx = keyPathIdx >= 0 ? explicitPassphraseIdx : -1;
   const exactPasswordIdx = findExactHeaderIndex(header, ["password", "pass", "passwd"]);

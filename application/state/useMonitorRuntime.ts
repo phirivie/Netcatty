@@ -1,6 +1,7 @@
 import { hostRestrictsExtraSshChannels } from "../../domain/host";
 import { useEffect, useRef, useState } from "react";
 import { buildHostConnectionTestPlan } from "../../domain/hostConnectionTest";
+import { readHashicorpVaultGlobalSettings } from "../../infrastructure/services/hashicorpVaultGlobalSettings";
 import {
   hasCompanionRdp,
   hasCompanionVnc,
@@ -111,6 +112,7 @@ export function useMonitorRuntime() {
                     proxyProfiles,
                     knownHosts: getEffectiveKnownHosts(knownHosts) ?? [],
                     terminalSettings,
+                    hashicorpVaultGlobals: readHashicorpVaultGlobalSettings(),
                     sessionId: `monitor-probe-${id}`,
                     bootEpoch: 0,
                   });
@@ -150,6 +152,7 @@ export function useMonitorRuntime() {
                   proxyProfiles,
                   knownHosts: getEffectiveKnownHosts(knownHosts) ?? [],
                   terminalSettings,
+                  hashicorpVaultGlobals: readHashicorpVaultGlobalSettings(),
                   sessionId: `monitor-${id}`,
                   bootEpoch: 0,
                   authOverride: credentials.current.has(id)

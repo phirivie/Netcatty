@@ -38,6 +38,27 @@ test("buildSshConnectionCredentials formats missing jump host errors with defaul
   );
 });
 
+test("buildSshConnectionCredentials applies global Vault settings to target and jump hosts", () => {
+  const jump = makeHost({
+    id: "jump-1",
+    hostname: "bastion.internal",
+    hashicorpVault: { enabled: true, secretPath: "ssh/jump", username: "ops" } as never,
+  });
+  const result = buildSshConnectionCredentials({
+    host: makeHost({
+      hostChain: { hostIds: ["jump-1"] },
+      hashicorpVault: { enabled: true, secretPath: "ssh/target", username: "root" } as never,
+    }),
+    hosts: [jump],
+    keys: [],
+    identities: [],
+    hashicorpVaultGlobals: { address: "https://vault.example.com", oidcPath: "oidc" } as never,
+  });
+
+  assert.equal((result.hashicorpVault as { address?: string } | undefined)?.address, "https://vault.example.com");
+  assert.equal((result.jumpHosts?.[0].hashicorpVault as { address?: string } | undefined)?.address, "https://vault.example.com");
+});
+
 test("buildSshConnectionCredentials builds target and jump-host credentials with pinned override, TOTP, timeouts, and known hosts", () => {
   const pinnedJump = makeHost({
     id: "jump-1",

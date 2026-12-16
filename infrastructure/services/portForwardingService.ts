@@ -18,6 +18,7 @@ import {
   isPortForwardingNonRetryableError,
 } from '../../domain/portForwardingReconnect';
 import { buildSshConnectionCredentials } from '../../domain/sshConnectionCredentials';
+import { readHashicorpVaultGlobalSettings } from './hashicorpVaultGlobalSettings';
 import { logger } from '../../lib/logger';
 import { localStorageAdapter } from '../persistence/localStorageAdapter';
 import { STORAGE_KEY_PF_RECONNECT_CANCEL } from '../config/storageKeys';
@@ -990,6 +991,7 @@ export const startPortForward = async (
       identities,
       knownHosts,
       terminalSettings,
+      hashicorpVaultGlobals: readHashicorpVaultGlobalSettings(),
       formatMissingJumpHostsError: (missingJumpHostIds) =>
         `Missing jump host configuration for host chain: ${missingJumpHostIds.join(", ")}`,
     });

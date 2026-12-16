@@ -9,11 +9,11 @@ export interface HashicorpVaultGlobalSettings {
 }
 
 export interface HashicorpVaultHostConfig {
-  enabled?: boolean;
+  enabled: boolean;
   address?: string;
   oidcPath?: string;
   secretPrefix?: string;
-  secretPath: string;
+  secretPath?: string;
 }
 
 export const DEFAULT_HASHICORP_VAULT_OIDC_PATH = "oidc";
@@ -28,3 +28,15 @@ export const resolveHashicorpVaultConfig = (
   address: hostConfig.address?.trim() || globals.address.trim() || undefined,
   oidcPath: hostConfig.oidcPath?.trim() || globals.oidcPath.trim() || undefined,
 });
+
+/**
+ * Returns the Vault config a connection should carry, or undefined when Vault
+ * is disabled for the host. Global defaults are applied only when provided.
+ */
+export const resolveHostHashicorpVault = (
+  hostConfig: HashicorpVaultHostConfig | undefined,
+  globals: HashicorpVaultGlobalSettings | undefined,
+): HashicorpVaultHostConfig | undefined => {
+  if (!hostConfig?.enabled) return undefined;
+  return globals ? resolveHashicorpVaultConfig(hostConfig, globals) : hostConfig;
+};

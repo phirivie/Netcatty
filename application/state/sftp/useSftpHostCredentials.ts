@@ -1,6 +1,8 @@
 import { useCallback } from "react";
 import type { Host, Identity, KnownHost, SSHKey, TerminalSettings } from "../../../domain/models";
 import { buildSshConnectionCredentials } from "../../../domain/sshConnectionCredentials";
+import { readHashicorpVaultGlobalSettings } from "../../../infrastructure/services/hashicorpVaultGlobalSettings";
+import type { HashicorpVaultGlobalSettings } from "../../../domain/hashicorpVault";
 
 interface UseSftpHostCredentialsParams {
   hosts: Host[];
@@ -8,6 +10,7 @@ interface UseSftpHostCredentialsParams {
   identities: Identity[];
   knownHosts?: KnownHost[];
   terminalSettings?: Pick<TerminalSettings, 'verifyHostKeys' | 'keepaliveInterval' | 'keepaliveCountMax'>;
+  hashicorpVaultGlobals?: HashicorpVaultGlobalSettings;
 }
 
 export const buildSftpHostCredentials = ({
@@ -18,6 +21,7 @@ export const buildSftpHostCredentials = ({
   knownHosts,
   terminalSettings,
   jumpHostsOverride,
+  hashicorpVaultGlobals = readHashicorpVaultGlobalSettings(),
 }: UseSftpHostCredentialsParams & {
   host: Host;
   /**
@@ -36,6 +40,7 @@ export const buildSftpHostCredentials = ({
     knownHosts,
     terminalSettings,
     jumpHostsOverride,
+    hashicorpVaultGlobals,
   });
   return {
     ...sshCredentials,

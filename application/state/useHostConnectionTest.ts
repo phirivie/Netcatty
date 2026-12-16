@@ -17,6 +17,7 @@ import {
 } from "../../domain/remoteDesktop";
 import { resolveEffectiveTerminalHost } from "../../domain/terminalHostResolution";
 import { getKnownRemoteDesktopFingerprints } from "../../components/remoteDesktop/knownRemoteDesktopCerts";
+import { readHashicorpVaultGlobalSettings } from "../../infrastructure/services/hashicorpVaultGlobalSettings";
 import { useTerminalBackend } from "./useTerminalBackend";
 
 export type ChainProgress = {
@@ -258,6 +259,7 @@ export function useHostConnectionTest(input: HostConnectionTestInput) {
         authOverride,
         protocolOverride,
         knownRemoteDesktopFingerprints,
+        hashicorpVaultGlobals: readHashicorpVaultGlobalSettings(),
       });
 
       if (plan.ok === false) {

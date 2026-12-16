@@ -437,7 +437,7 @@ async function connectThroughChain(event, options, jumpHosts, targetHost, target
       const hopLabel = jumpHosts[i].label || formatChainHopAddress(jumpHosts[i].hostname, jumpHosts[i].port);
       const jump = await resolveJumpHashicorpVaultKey(
         jumpHosts[i],
-        vaultLoginHooks((status, error) => sendProgress(i + 1, totalHops + 1, hopLabel, status, error)),
+        vaultLoginHooks((status, error) => sendProgress(i + 1, totalHops + 1, hopLabel, status, error), options?._passphraseSignal),
       );
 
       sendProgress(i + 1, totalHops + 1, hopLabel, 'connecting');
@@ -1067,8 +1067,10 @@ async function resolveJumpHashicorpVaultKey(jump, hooks) {
 // An OIDC login opens a browser and can take minutes. Reporting it as a
 // progress status lets the UI say what it is waiting for and keeps the TCP
 // dial timeout from firing while the user completes the login.
-function vaultLoginHooks(sendStatus) {
+// `signal` is the connect's boot abort, so closing the tab cancels a pending login or read.
+function vaultLoginHooks(sendStatus, signal) {
   return {
+    signal,
     onLoginStart: () => sendStatus("vault-login", "waiting for Vault login..."),
     onLoginEnd: () => sendStatus("vault-login-done"),
   };
@@ -1084,7 +1086,17 @@ function targetVaultLoginHooks(event, options, hop) {
     status,
     error,
     address,
-  }));
+  }), options._passphraseSignal);
+}
+
+// True while a Vault refresh can still be attempted after an auth rejection.
+// Used to hold back the early auth-exit so the UI does not see a failure mid-refresh.
+function canRefreshVaultKeyAfterAuthFailure(options) {
+  if (options.hashicorpVault?.enabled && !options._hashicorpVaultRefreshed) return true;
+  const refreshedJumpIndexes = options._hashicorpVaultRefreshedJumpIndexes || [];
+  return (options.jumpHosts || []).some((jump, index) => (
+    jump?.hashicorpVault?.enabled && !refreshedJumpIndexes.includes(index)
+  ));
 }
 
 function isChainAuthError(err) {
@@ -1201,6 +1213,9 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
   } else if (canRetryKeyboardInteractiveFirst) {
     shouldSuppressInitialAuthExit = true;
   }
+  if (canRefreshVaultKeyAfterAuthFailure(options)) {
+    shouldSuppressInitialAuthExit = true;
+  }
 
   try {
     return await startSSHSession(event, {
@@ -1236,6 +1251,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
         }, pendingDialState);
       } catch (refreshErr) {
         console.warn("[SSH] Vault key refresh failed:", refreshErr?.message);
+        if (shouldSuppressInitialAuthExit) sendFinalStartFailureExit(event, options, refreshErr);
         throw refreshErr;
       }
     }
@@ -1264,7 +1280,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
             status,
             error,
             address: formatChainHopAddress(failedJump.hostname, failedJump.port),
-          })),
+          }), options._passphraseSignal),
         );
         log("Jump host Vault key refreshed after auth failure; retrying", { hostname: failedJump.hostname });
         const jumpHosts = options.jumpHosts.map((jump, index) => (
@@ -1277,6 +1293,7 @@ async function startSSHSessionWithRetries(event, options, pendingDialState) {
         }, pendingDialState);
       } catch (refreshErr) {
         console.warn("[SSH] Jump host Vault key refresh failed:", refreshErr?.message);
+        if (shouldSuppressInitialAuthExit) sendFinalStartFailureExit(event, options, refreshErr);
         throw refreshErr;
       }
     }

@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+// buildSftpHostCredentials reads global Vault settings from localStorage by default.
+(globalThis as { localStorage?: Storage }).localStorage ??= {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+  clear: () => {},
+  key: () => null,
+  length: 0,
+} as Storage;
+
 import {
   buildSftpHostCredentials,
 } from "./useSftpHostCredentials.ts";

@@ -98,6 +98,7 @@ declare global {
     address?: string;
     oidcPath?: string;
     secretPrefix?: string;
+    secretPath?: string;
   }
 
   interface NetcattySSHOptions {
