@@ -12,16 +12,13 @@ import {
   writeHashicorpVaultGlobalSettings,
 } from "../../../infrastructure/services/hashicorpVaultGlobalSettings";
 import { Input } from "../../ui/input";
-import { Select, SectionHeader, SettingCard, SettingHint, SettingRow, SettingsAnchor, SettingsTabContent } from "../settings-ui";
+import { SectionHeader, SettingCard, SettingHint, SettingRow, SettingsAnchor, SettingsTabContent } from "../settings-ui";
 
 const CUSTOM_OIDC_PATH = "__custom__";
 
 const SettingsHashicorpVaultTab: React.FC = () => {
   const { t } = useI18n();
   const [settings, setSettings] = useState(readHashicorpVaultGlobalSettings);
-  const [customOidcPath, setCustomOidcPath] = useState(
-    () => !HASHICORP_VAULT_OIDC_PATH_PRESETS.includes(settings.oidcPath),
-  );
 
   const updateSettings = (patch: Partial<typeof settings>) => {
     writeHashicorpVaultGlobalSettings(patch);
@@ -56,32 +53,16 @@ const SettingsHashicorpVaultTab: React.FC = () => {
             description={t("settings.hashicorpVault.oidcPath.desc")}
           >
             <div className="flex items-center gap-2">
-              <Select
-                value={customOidcPath ? CUSTOM_OIDC_PATH : settings.oidcPath}
-                options={oidcPathOptions}
-                onChange={(value) => {
-                  if (value === CUSTOM_OIDC_PATH) {
-                    setCustomOidcPath(true);
-                    updateSettings({ oidcPath: "" });
-                    return;
-                  }
-                  setCustomOidcPath(false);
-                  updateSettings({ oidcPath: value });
-                }}
+              <Input
+                className="h-8 w-40 font-mono text-xs"
+                placeholder={DEFAULT_HASHICORP_VAULT_OIDC_PATH}
+                value={settings.oidcPath}
+                onChange={(event) => updateSettings({ oidcPath: event.target.value })}
               />
-              {customOidcPath && (
-                <Input
-                  className="h-8 w-40 font-mono text-xs"
-                  placeholder={DEFAULT_HASHICORP_VAULT_OIDC_PATH}
-                  value={settings.oidcPath}
-                  onChange={(event) => updateSettings({ oidcPath: event.target.value })}
-                />
-              )}
             </div>
           </SettingRow>
         </SettingsAnchor>
       </SettingCard>
-      <SettingHint>{t("settings.hashicorpVault.hint")}</SettingHint>
     </SettingsTabContent>
   );
 };

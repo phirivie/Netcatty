@@ -1128,12 +1128,17 @@ function sendFinalStartFailureExit(event, options, err) {
 async function startSSHSessionWithRetries(event, options, pendingDialState) {
   // HashiCorp Vault key source: the key is fetched in memory per connect and
   // overrides any locally selected key.
-  if (options.hashicorpVault?.enabled && !options._hashicorpVaultResolved) {
+  // If not already in memory (i.e., _hashicorpVaultResolved is not true), fetch it from Vault
+  if (
+    options.hashicorpVault?.enabled &&
+    !options._hashicorpVaultResolved
+  ) {
     const privateKey = await hashicorpVault.fetchPrivateKey(
       options.hashicorpVault,
       options.hostname,
       options.username,
     );
+    // Set the privateKey retrieved from Vault and mark it as resolved through _hashicorpVaultResolved
     options = { ...options, privateKey, passphrase: undefined, _hashicorpVaultResolved: true };
   }
 

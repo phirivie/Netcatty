@@ -13,10 +13,10 @@ export interface HashicorpVaultHostConfig {
   address?: string;
   oidcPath?: string;
   secretPrefix?: string;
-  secretPath?: string;
+  secretPath: string;
 }
 
-export const DEFAULT_HASHICORP_VAULT_OIDC_PATH = "RHSSO";
+export const DEFAULT_HASHICORP_VAULT_OIDC_PATH = "oidc";
 
 export const HASHICORP_VAULT_OIDC_PATH_PRESETS: readonly string[] = [DEFAULT_HASHICORP_VAULT_OIDC_PATH];
 

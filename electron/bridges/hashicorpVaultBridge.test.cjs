@@ -4,7 +4,7 @@ const { generateKeyPairSync } = require("node:crypto");
 const { resolveSecretPath, normalizePrivateKey } = require("./hashicorpVaultBridge.cjs");
 
 test("resolveSecretPath defaults to <prefix>/<host>/<user>", () => {
-  assert.equal(resolveSecretPath({}, "web01", "alice"), "ics-identity/ssh/web01/alice");
+  assert.equal(resolveSecretPath({}, "web01", "alice"), "kv/web01/alice");
 });
 
 test("resolveSecretPath honours a custom prefix and trims slashes", () => {
