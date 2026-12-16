@@ -641,7 +641,7 @@ test("CSV round-trips HashiCorp Vault host settings", () => {
     id: "vault-host",
     label: "Vault host",
     hostname: "app.example.com",
-    hashicorpVault: { enabled: true, address: "https://vault.example.com", oidcPath: "RHSSO", secretPrefix: "ssh", secretPath: "team/app/root" },
+    hashicorpVault: { enabled: true, address: "https://vault.example.com", secretPath: "team/app/root" },
   };
   const { csv } = exportHostsToCsvWithStats([vaultHost, { ...hostDefaults, id: "plain", label: "Plain", hostname: "plain.example.com" }]);
 

@@ -12,8 +12,7 @@ export interface HashicorpVaultHostConfig {
   enabled: boolean;
   address?: string;
   oidcPath?: string;
-  secretPrefix?: string;
-  secretPath?: string;
+  secretPath: string;
 }
 
 export const DEFAULT_HASHICORP_VAULT_OIDC_PATH = "oidc";

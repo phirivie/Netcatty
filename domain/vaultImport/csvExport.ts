@@ -34,15 +34,13 @@ export const resolveVaultCsvHostKeyPath = (
 };
 
 // HashiCorp Vault per-host settings. Non-secret: the secret itself stays in Vault.
-export const VAULT_CSV_HEADER = ["VaultEnabled", "VaultAddress", "VaultOidcPath", "VaultSecretPrefix", "VaultSecretPath"] as const;
+export const VAULT_CSV_HEADER = ["VaultEnabled", "VaultAddress", "VaultSecretPath"] as const;
 
 const formatCsvVaultFields = (host: Host): string[] => {
   const vault = host.hashicorpVault;
   return [
     vault?.enabled === undefined ? "" : String(vault.enabled),
     vault?.address ?? "",
-    vault?.oidcPath ?? "",
-    vault?.secretPrefix ?? "",
     vault?.secretPath ?? "",
   ];
 };

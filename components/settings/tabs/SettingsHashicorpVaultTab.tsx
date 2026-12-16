@@ -17,11 +17,6 @@ const SettingsHashicorpVaultTab: React.FC = () => {
   const { t } = useI18n();
   const { settings, updateSettings } = useHashicorpVaultGlobalSettings();
 
-  const oidcPathOptions = [
-    ...HASHICORP_VAULT_OIDC_PATH_PRESETS.map((value) => ({ value, label: value })),
-    { value: CUSTOM_OIDC_PATH, label: t("settings.hashicorpVault.oidcPath.custom") },
-  ];
-
   return (
     <SettingsTabContent value="hashicorp-vault">
       <SectionHeader title={t("settings.hashicorpVault.title")} />
