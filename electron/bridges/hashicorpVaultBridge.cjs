@@ -9,8 +9,8 @@
 const { execFile } = require("node:child_process");
 const { utils: sshUtils } = require("ssh2");
 
-const DEFAULT_SECRET_PREFIX = "ics-identity/ssh";
-const DEFAULT_OIDC_PATH = "RHSSO";
+const DEFAULT_SECRET_PREFIX = "kv";
+const DEFAULT_OIDC_PATH = "oidc";
 const CLI_TIMEOUT_MS = 30 * 1000;
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 const TOKEN_ERROR_PATTERN = /permission denied|missing client token|invalid token|token not found|bad token|token is expired|403/i;

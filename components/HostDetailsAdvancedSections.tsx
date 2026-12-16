@@ -422,7 +422,7 @@ export const HostDetailsAdvancedSections: React.FC<HostDetailsAdvancedSectionsPr
               >
                 <Input
                   className="h-8 w-56 font-mono text-xs"
-                  placeholder="ics-identity/ssh/<host>/<user>"
+                  placeholder="CLI path e.g. <mount>/host"
                   value={form.hashicorpVault?.secretPath ?? ""}
                   onChange={(event) => setForm((previous: typeof form) => ({
                     ...previous,
