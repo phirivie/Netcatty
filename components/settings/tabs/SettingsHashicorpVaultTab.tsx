@@ -4,14 +4,9 @@
 import React from "react";
 import { useI18n } from "../../../application/i18n/I18nProvider";
 import { useHashicorpVaultGlobalSettings } from "../../../application/state/useHashicorpVaultGlobalSettings";
-import {
-  DEFAULT_HASHICORP_VAULT_OIDC_PATH,
-  HASHICORP_VAULT_OIDC_PATH_PRESETS,
-} from "../../../domain/hashicorpVault";
+import { DEFAULT_HASHICORP_VAULT_OIDC_PATH } from "../../../domain/hashicorpVault";
 import { Input } from "../../ui/input";
-import { SectionHeader, SettingCard, SettingHint, SettingRow, SettingsAnchor, SettingsTabContent } from "../settings-ui";
-
-const CUSTOM_OIDC_PATH = "__custom__";
+import { SectionHeader, SettingCard, SettingRow, SettingsAnchor, SettingsTabContent } from "../settings-ui";
 
 const SettingsHashicorpVaultTab: React.FC = () => {
   const { t } = useI18n();

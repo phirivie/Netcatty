@@ -53,12 +53,13 @@ function hasConfiguredSecretPath(config) {
 }
 
 /**
- * Secret path for a host: `<prefix>/<hostname>/<username>`, unless the host
- * sets an explicit `secretPath`.
+ * Secret path for a host: `kv/<hostname>/<username>`, unless the host sets an
+ * explicit `secretPath`.
  */
 function resolveSecretPath(config, hostname, username) {
   const explicit = typeof config?.secretPath === "string" ? config.secretPath.trim().replace(/^\/+|\/+$/g, "") : "";
-  if (explicit) return explicit;  return `${DEFAULT_SECRET_ENGINE}/${hostname}/${username}`;;
+  if (explicit) return explicit;
+  return `${DEFAULT_SECRET_ENGINE}/${hostname}/${username}`;
 }
 
 /**
