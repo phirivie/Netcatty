@@ -635,6 +635,21 @@ test("CSV round-trips local-shell vault host settings", () => {
   assert.equal(roundTrippedDefault.localStartDir, undefined);
 });
 
+test("CSV round-trips HashiCorp Vault host settings", () => {
+  const vaultHost: Host = {
+    ...hostDefaults,
+    id: "vault-host",
+    label: "Vault host",
+    hostname: "app.example.com",
+    hashicorpVault: { enabled: true, address: "https://vault.example.com", oidcPath: "RHSSO", secretPrefix: "ssh", secretPath: "team/app/root" },
+  };
+  const { csv } = exportHostsToCsvWithStats([vaultHost, { ...hostDefaults, id: "plain", label: "Plain", hostname: "plain.example.com" }]);
+
+  const imported = importVaultHostsFromText("csv", csv);
+  assert.deepEqual(imported.hosts[0].hashicorpVault, vaultHost.hashicorpVault);
+  assert.equal(imported.hosts[1].hashicorpVault, undefined);
+});
+
 const proxyJumpCell = (csv: string, hostname: string): string => {
   const rows = parseCsv(csv.replace(/^\uFEFF/, "")).filter((row) => row.some((cell) => cell.trim() !== ""));
   const header = rows[0] ?? [];
